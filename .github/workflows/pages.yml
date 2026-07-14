@@ -1,0 +1,65 @@
+name: Deploy Momentum Forge
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Download game
+        shell: bash
+        run: |
+          mkdir -p _site
+          base="https://momentum-forge-space-runner.sheep4mil.chatgpt.site"
+          files=(
+            index.html
+            index.js
+            index.pck
+            index.wasm
+            index.audio.position.worklet.js
+            index.audio.worklet.js
+            index.manifest.json
+            index.offline.html
+            index.service.worker.js
+            index.png
+            index.icon.png
+            index.apple-touch-icon.png
+            index.144x144.png
+            index.180x180.png
+            index.512x512.png
+          )
+
+          for file in "${files[@]}"; do
+            curl --fail --location --retry 3 \
+              "$base/$file" --output "_site/$file"
+          done
+
+          touch _site/.nojekyll
+
+      - name: Upload game
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Deploy game
+        id: deployment
+        uses: actions/deploy-pages@v4
